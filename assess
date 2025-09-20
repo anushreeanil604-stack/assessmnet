@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electronics Basics Quiz - 30 Minutes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .timer-warning { animation: pulse 1s infinite; }
+        .progress-bar { transition: width 0.3s ease; }
+        .question-fade { opacity: 0; transform: translateY(20px); transition: all 0.4s ease; }
+        .question-fade.active { opacity: 1; transform: translateY(0); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 min-h-screen text-white">
+    <!-- Email Entry Screen -->
+    <div id="emailScreen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-8 max-w-md w-full border border-white/20">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold mb-2">⚡ Electronics Quiz</h1>
+                <p class="text-blue-200">30-minute comprehensive assessment</p>
+            </div>
+            <form id="emailForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Email Address *</label>
+                    <input type="email" id="userEmail" required 
+                           class="w-full px-4 py-3 bg-white/10 border border-white/30 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent text-white placeholder-white/60"
+                           placeholder="your.email@example.com">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Full Name *</label>
+                    <input type="text" id="userName" required 
+                           class="w-full px-4 py-3 bg-white/10 border border-white/30 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent text-white placeholder-white/60"
+                           placeholder="Your full name">
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105">
+                    Start Quiz (30 minutes)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quizScreen" class="hidden min-h-screen">
+        <!-- Header with Timer and Progress -->
+        <div class="bg-black/20 backdrop-blur-sm border-b border-white/20 p-4 sticky top-0 z-10">
+            <div class="max-w-4xl mx-auto flex justify-between items-center">
+                <div>
+                    <h1 class="text-xl font-bold">Electronics Basics Quiz</h1>
+                    <p class="text-sm text-blue-200" id="participantInfo"></p>
+                </div>
+                <div class="text-right">
+                    <div id="timer" class="text-2xl font-mono font-bold mb-1">30:00</div>
+                    <div class="text-sm text-blue-200">Time Remaining</div>
+                </div>
+            </div>
+            <div class="max-w-4xl mx-auto mt-4">
+                <div class="bg-white/20 rounded-full h-2">
+                    <div id="progressBar" class="bg-gradient-to-r from-green-400 to-blue-500 h-2 rounded-full progress-bar" style="width: 0%"></div>
+                </div>
+                <div class="text-sm text-center mt-2">
+                    Question <span id="currentQ">1</span> of <span id="totalQ">22</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Question Container -->
+        <div class="max-w-4xl mx-auto p-6">
+            <div id="questionContainer" class="question-fade">
+                <!-- Questions will be inserted here -->
+            </div>
+            
+            <!-- Navigation -->
+            <div class="flex justify-between mt-8">
+                <button id="prevBtn" class="px-6 py-3 bg-gray-600 hover:bg-gray-700 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    ← Previous
+                </button>
+                <button id="nextBtn" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors">
+                    Next →
+                </button>
+                <button id="submitBtn" class="hidden px-6 py-3 bg-green-600 hover:bg-green-700 rounded-lg font-semibold transition-colors">
+                    Submit Quiz
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Screen -->
+    <div id="resultsScreen" class="hidden min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-8 max-w-2xl w-full border border-white/20">
+            <div class="text-center">
+                <div class="text-6xl mb-4">🎉</div>
+                <h2 class="text-3xl font-bold mb-4">Quiz Completed!</h2>
+                <div id="finalResults" class="space-y-4 text-lg">
+                    <!-- Results will be inserted here -->
+                </div>
+                <button onclick="location.reload()" class="mt-6 px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors">
+                    Take Quiz Again
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel (Hidden by default) -->
+    <div id="adminPanel" class="hidden fixed top-4 right-4 bg-black/80 backdrop-blur-lg rounded-lg p-4 max-w-sm border border-white/20">
+        <h3 class="font-bold mb-2">📊 Admin Dashboard</h3>
+        <div class="text-sm space-y-2">
+            <div>Total Participants: <span id="totalParticipants">0</span></div>
+            <div>Average Score: <span id="avgScore">0%</span></div>
+            <div>Completion Rate: <span id="completionRate">0%</span></div>
+        </div>
+        <button onclick="showDetailedResults()" class="mt-2 text-xs bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded">
+            View All Results
+        </button>
+    </div>
+
+    <script>
+        // Quiz Data
+        const questions = [
+            {
+                type: 'multiple',
+                question: 'What is electricity?',
+                options: ['Flow of water', 'Flow of electrons', 'Flow of light', 'Heat energy'],
+                correct: 1,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'Voltage can be described as:',
+                options: ['Resistance in the circuit', 'Electric pressure that pushes electrons', 'Amount of current flow', 'Power consumed by device'],
+                correct: 1,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'Current is defined as:',
+                options: ['Flow of electrons per unit time', 'Resistance to electron flow', 'Voltage in circuit', 'Heat energy generated'],
+                correct: 0,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'Resistance is:',
+                options: ['Energy per second', 'How much a wire/component resists current flow', 'Rate of electron flow', 'Electric pressure'],
+                correct: 1,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'Ohm\'s Law is expressed as:',
+                options: ['V = I × R', 'P = V × I', 'I = V × R', 'R = V + I'],
+                correct: 0,
+                points: 3
+            },
+            {
+                type: 'multiple',
+                question: 'The difference between DC and AC is:',
+                options: ['DC changes direction periodically, AC flows one way', 'DC flows one direction, AC changes direction periodically', 'Both flow one direction', 'Both change periodically'],
+                correct: 1,
+                points: 3
+            },
+            {
+                type: 'multiple',
+                question: 'Which of the following batteries is rechargeable?',
+                options: ['AA alkaline', '9V alkaline', 'Lithium-ion (Li-ion)', 'Zinc-carbon AA'],
+                correct: 2,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'When batteries are connected in series:',
+                options: ['Voltage adds, current remains same', 'Voltage remains, current adds', 'Voltage and current both add', 'Voltage and current both remain same'],
+                correct: 0,
+                points: 3
+            },
+            {
+                type: 'multiple',
+                question: 'Connecting batteries in parallel results in:',
+                options: ['Increased voltage', 'Increased current capacity', 'Increased resistance', 'Decreased current capacity'],
+                correct: 1,
+                points: 3
+            },
+            {
+                type: 'multiple',
+                question: 'Why are power adapters used for Arduino/Raspberry Pi?',
+                options: ['To convert voltage to levels suitable for the board', 'To increase battery life', 'To resist current', 'To store energy'],
+                correct: 0,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'Resistors are used to:',
+                options: ['Store electrical charge', 'Limit the current flow', 'Convert electrical energy to motion', 'Emit light'],
+                correct: 1,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'Which of the following is a variable resistor?',
+                options: ['Potentiometer', 'LED', 'Capacitor', 'Diode'],
+                correct: 0,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'Capacitors store:',
+                options: ['Electrical energy temporarily', 'Current', 'Voltage', 'Resistance'],
+                correct: 0,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'Diodes allow current to flow in:',
+                options: ['One direction only', 'Both directions equally', 'No direction (block all)', 'Alternating directions'],
+                correct: 0,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'An LED will:',
+                options: ['Emit light when forward biased', 'Emit light when reverse biased', 'Increase voltage', 'Stop current flow'],
+                correct: 0,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'Which switch is a Single Pole Double Throw (SPDT)?',
+                options: ['A switch that connects one input to two outputs', 'A simple ON/OFF switch', 'A momentary push button', 'A variable resistor'],
+                correct: 0,
+                points: 3
+            },
+            {
+                type: 'multiple',
+                question: 'Active buzzers:',
+                options: ['Make sound when powered directly', 'Need alternating signal to make sound', 'Store electrical energy', 'Limit current flow'],
+                correct: 0,
+                points: 2
+            },
+            {
+                type: 'multiple',
+                question: 'Small DC motors:',
+                options: ['Convert electrical energy into mechanical motion', 'Store charge', 'Emit light', 'Control current'],
+                correct: 0,
+                points: 2
+            },
+            {
+                type: 'short',
+                question: 'Explain the difference between series and parallel battery connections.',
+                points: 5,
+                keywords: ['series', 'parallel', 'voltage', 'current', 'adds', 'capacity']
+            },
+            {
+                type: 'short',
+                question: 'What happens if an LED is connected in reverse polarity?',
+                points: 3,
+                keywords: ['reverse', 'polarity', 'block', 'no light', 'current', 'damage']
+            },
+            {
+                type: 'short',
+                question: 'Write down the formula for power in an electrical circuit.',
+                points: 3,
+                keywords: ['P', 'V', 'I', 'power', 'voltage', 'current', 'P=V×I', 'P=VI']
+            },
+            {
+                type: 'short',
+                question: 'Why is a resistor needed in series with an LED?',
+                points: 4,
+                keywords: ['limit', 'current', 'protect', 'LED', 'damage', 'voltage', 'drop']
+            }
+        ];
+
+        // Quiz State
+        let currentQuestion = 0;
+        let answers = {};
+        let timeLeft = 30 * 60; // 30 minutes in seconds
+        let timerInterval;
+        let startTime;
+        let participantData = {};
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Show admin panel with secret key combination
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+                    document.getElementById('adminPanel').classList.toggle('hidden');
+                    updateAdminStats();
+                }
+            });
+
+            document.getElementById('totalQ').textContent = questions.length;
+        });
+
+        // Email Form Handler
+        document.getElementById('emailForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('userEmail').value;
+            const name = document.getElementById('userName').value;
+            
+            participantData = {
+                email: email,
+                name: name,
+                startTime: new Date(),
+                answers: {},
+                timeSpent: 0,
+                completed: false
+            };
+
+            document.getElementById('participantInfo').textContent = `${name} (${email})`;
+            
+            // Save to localStorage for tracking
+            saveParticipantData();
+            
+            startQuiz();
+        });
+
+        function startQuiz() {
+            document.getElementById('emailScreen').classList.add('hidden');
+            document.getElementById('quizScreen').classList.remove('hidden');
+            
+            startTime = Date.now();
+            startTimer();
+            showQuestion(0);
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(function() {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 300) { // 5 minutes warning
+                    document.getElementById('timer').classList.add('timer-warning', 'text-red-400');
+                }
+                
+                if (timeLeft <= 0) {
+                    submitQuiz(true); // Auto-submit when time runs out
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function showQuestion(index) {
+            const container = document.getElementById('questionContainer');
+            container.classList.remove('active');
+            
+            setTimeout(() => {
+                const question = questions[index];
+                let html = `
+                    <div class="bg-white/10 backdrop-blur-sm rounded-xl p-6 border border-white/20">
+                        <div class="flex justify-between items-start mb-4">
+                            <h3 class="text-xl font-semibold">Question ${index + 1}</h3>
+                            <span class="bg-blue-600 px-3 py-1 rounded-full text-sm">${question.points} pts</span>
+                        </div>
+                        <p class="text-lg mb-6">${question.question}</p>
+                `;
+
+                if (question.type === 'multiple') {
+                    html += '<div class="space-y-3">';
+                    question.options.forEach((option, i) => {
+                        const checked = answers[index] === i ? 'checked' : '';
+                        html += `
+                            <label class="flex items-center p-3 bg-white/5 rounded-lg hover:bg-white/10 cursor-pointer transition-colors">
+                                <input type="radio" name="q${index}" value="${i}" ${checked} 
+                                       onchange="saveAnswer(${index}, ${i})" class="mr-3">
+                                <span>${String.fromCharCode(65 + i)}. ${option}</span>
+                            </label>
+                        `;
+                    });
+                    html += '</div>';
+                } else if (question.type === 'short') {
+                    const savedAnswer = answers[index] || '';
+                    html += `
+                        <textarea name="q${index}" rows="4" 
+                                  class="w-full p-4 bg-white/10 border border-white/30 rounded-lg text-white placeholder-white/60 resize-none"
+                                  placeholder="Type your answer here..."
+                                  onchange="saveAnswer(${index}, this.value)">${savedAnswer}</textarea>
+                        <div class="text-sm text-blue-200 mt-2">
+                            💡 Tip: Include key terms and be specific in your explanation
+                        </div>
+                    `;
+                }
+
+                html += '</div>';
+                container.innerHTML = html;
+                container.classList.add('active');
+                
+                updateProgress();
+                updateNavigation();
+            }, 200);
+        }
+
+        function saveAnswer(questionIndex, answer) {
+            answers[questionIndex] = answer;
+            participantData.answers[questionIndex] = {
+                answer: answer,
+                timestamp: new Date(),
+                timeSpent: Math.floor((Date.now() - startTime) / 1000)
+            };
+            saveParticipantData();
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('currentQ').textContent = currentQuestion + 1;
+        }
+
+        function updateNavigation() {
+            document.getElementById('prevBtn').disabled = currentQuestion === 0;
+            
+            if (currentQuestion === questions.length - 1) {
+                document.getElementById('nextBtn').classList.add('hidden');
+                document.getElementById('submitBtn').classList.remove('hidden');
+            } else {
+                document.getElementById('nextBtn').classList.remove('hidden');
+                document.getElementById('submitBtn').classList.add('hidden');
+            }
+        }
+
+        // Navigation handlers
+        document.getElementById('prevBtn').addEventListener('click', function() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                showQuestion(currentQuestion);
+            }
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', function() {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                showQuestion(currentQuestion);
+            }
+        });
+
+        document.getElementById('submitBtn').addEventListener('click', function() {
+            if (confirm('Are you sure you want to submit your quiz? You cannot change your answers after submission.')) {
+                submitQuiz(false);
+            }
+        });
+
+        function submitQuiz(timeUp = false) {
+            clearInterval(timerInterval);
+            
+            participantData.completed = true;
+            participantData.endTime = new Date();
+            participantData.timeSpent = Math.floor((Date.now() - startTime) / 1000);
+            participantData.submittedDueToTime = timeUp;
+            
+            const results = calculateResults();
+            participantData.results = results;
+            
+            saveParticipantData();
+            showResults(results, timeUp);
+        }
+
+        function calculateResults() {
+            let totalPoints = 0;
+            let earnedPoints = 0;
+            let correctAnswers = 0;
+            let detailedResults = [];
+
+            questions.forEach((question, index) => {
+                totalPoints += question.points;
+                let isCorrect = false;
+                let points = 0;
+
+                if (question.type === 'multiple') {
+                    if (answers[index] === question.correct) {
+                        isCorrect = true;
+                        points = question.points;
+                        correctAnswers++;
+                    }
+                } else if (question.type === 'short') {
+                    const answer = (answers[index] || '').toLowerCase();
+                    let keywordMatches = 0;
+                    
+                    question.keywords.forEach(keyword => {
+                        if (answer.includes(keyword.toLowerCase())) {
+                            keywordMatches++;
+                        }
+                    });
+                    
+                    // Partial credit based on keyword matches
+                    const percentage = keywordMatches / question.keywords.length;
+                    if (percentage >= 0.7) {
+                        points = question.points;
+                        isCorrect = true;
+                        correctAnswers++;
+                    } else if (percentage >= 0.4) {
+                        points = Math.floor(question.points * 0.6);
+                    } else if (percentage >= 0.2) {
+                        points = Math.floor(question.points * 0.3);
+                    }
+                }
+
+                earnedPoints += points;
+                detailedResults.push({
+                    question: question.question,
+                    type: question.type,
+                    correct: isCorrect,
+                    points: points,
+                    maxPoints: question.points,
+                    userAnswer: answers[index]
+                });
+            });
+
+            return {
+                totalPoints,
+                earnedPoints,
+                percentage: Math.round((earnedPoints / totalPoints) * 100),
+                correctAnswers,
+                totalQuestions: questions.length,
+                detailedResults
+            };
+        }
+
+        function showResults(results, timeUp) {
+            document.getElementById('quizScreen').classList.add('hidden');
+            document.getElementById('resultsScreen').classList.remove('hidden');
+            
+            const timeSpentMinutes = Math.floor(participantData.timeSpent / 60);
+            const timeSpentSeconds = participantData.timeSpent % 60;
+            
+            let grade = 'F';
+            let color = 'text-red-400';
+            if (results.percentage >= 90) { grade = 'A+'; color = 'text-green-400'; }
+            else if (results.percentage >= 85) { grade = 'A'; color = 'text-green-400'; }
+            else if (results.percentage >= 80) { grade = 'B+'; color = 'text-blue-400'; }
+            else if (results.percentage >= 75) { grade = 'B'; color = 'text-blue-400'; }
+            else if (results.percentage >= 70) { grade = 'C+'; color = 'text-yellow-400'; }
+            else if (results.percentage >= 65) { grade = 'C'; color = 'text-yellow-400'; }
+            else if (results.percentage >= 60) { grade = 'D'; color = 'text-orange-400'; }
+
+            document.getElementById('finalResults').innerHTML = `
+                <div class="text-center space-y-4">
+                    <div class="text-4xl font-bold ${color}">${grade}</div>
+                    <div class="text-2xl">${results.percentage}%</div>
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div class="bg-white/10 p-3 rounded-lg">
+                            <div class="font-semibold">Score</div>
+                            <div>${results.earnedPoints}/${results.totalPoints} points</div>
+                        </div>
+                        <div class="bg-white/10 p-3 rounded-lg">
+                            <div class="font-semibold">Correct</div>
+                            <div>${results.correctAnswers}/${results.totalQuestions} questions</div>
+                        </div>
+                        <div class="bg-white/10 p-3 rounded-lg">
+                            <div class="font-semibold">Time Used</div>
+                            <div>${timeSpentMinutes}:${timeSpentSeconds.toString().padStart(2, '0')}</div>
+                        </div>
+                        <div class="bg-white/10 p-3 rounded-lg">
+                            <div class="font-semibold">Status</div>
+                            <div>${timeUp ? 'Time Up' : 'Completed'}</div>
+                        </div>
+                    </div>
+                    ${timeUp ? '<div class="text-yellow-400 text-sm">⚠️ Quiz auto-submitted due to time limit</div>' : ''}
+                </div>
+            `;
+        }
+
+        function saveParticipantData() {
+            let allData = JSON.parse(localStorage.getItem('quizResults') || '[]');
+            
+            // Update existing or add new
+            const existingIndex = allData.findIndex(p => p.email === participantData.email);
+            if (existingIndex >= 0) {
+                allData[existingIndex] = participantData;
+            } else {
+                allData.push(participantData);
+            }
+            
+            localStorage.setItem('quizResults', JSON.stringify(allData));
+        }
+
+        function updateAdminStats() {
+            const allData = JSON.parse(localStorage.getItem('quizResults') || '[]');
+            const completed = allData.filter(p => p.completed);
+            
+            document.getElementById('totalParticipants').textContent = allData.length;
+            
+            if (completed.length > 0) {
+                const avgScore = completed.reduce((sum, p) => sum + (p.results?.percentage || 0), 0) / completed.length;
+                document.getElementById('avgScore').textContent = Math.round(avgScore) + '%';
+            }
+            
+            const completionRate = allData.length > 0 ? Math.round((completed.length / allData.length) * 100) : 0;
+            document.getElementById('completionRate').textContent = completionRate + '%';
+        }
+
+        function showDetailedResults() {
+            const allData = JSON.parse(localStorage.getItem('quizResults') || '[]');
+            
+            let resultsWindow = window.open('', '_blank', 'width=800,height=600');
+            resultsWindow.document.write(`
+                <html>
+                <head>
+                    <title>Quiz Results - Admin View</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+                        .participant { background: white; margin: 10px 0; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+                        .header { background: #1e40af; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+                        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+                        .stat-card { background: white; padding: 15px; border-radius: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+                        .grade-a { border-left: 5px solid #10b981; }
+                        .grade-b { border-left: 5px solid #3b82f6; }
+                        .grade-c { border-left: 5px solid #f59e0b; }
+                        .grade-d { border-left: 5px solid #ef4444; }
+                        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+                        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+                        th { background: #f9fafb; font-weight: 600; }
+                        .export-btn { background: #10b981; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; margin: 10px 5px; }
+                        .export-btn:hover { background: #059669; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>📊 Electronics Quiz - Admin Dashboard</h1>
+                        <p>Comprehensive results and analytics</p>
+                    </div>
+                    
+                    <div class="stats">
+                        <div class="stat-card">
+                            <h3>Total Participants</h3>
+                            <div style="font-size: 2em; color: #1e40af;">${allData.length}</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Completed</h3>
+                            <div style="font-size: 2em; color: #10b981;">${allData.filter(p => p.completed).length}</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Average Score</h3>
+                            <div style="font-size: 2em; color: #f59e0b;">${allData.filter(p => p.completed).length > 0 ? Math.round(allData.filter(p => p.completed).reduce((sum, p) => sum + (p.results?.percentage || 0), 0) / allData.filter(p => p.completed).length) : 0}%</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Completion Rate</h3>
+                            <div style="font-size: 2em; color: #8b5cf6;">${allData.length > 0 ? Math.round((allData.filter(p => p.completed).length / allData.length) * 100) : 0}%</div>
+                        </div>
+                    </div>
+
+                    <button class="export-btn" onclick="exportToCSV()">📊 Export to CSV</button>
+                    <button class="export-btn" onclick="window.print()">🖨️ Print Report</button>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Score</th>
+                                <th>Grade</th>
+                                <th>Time Spent</th>
+                                <th>Status</th>
+                                <th>Started</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${allData.map(p => {
+                                const percentage = p.results?.percentage || 0;
+                                let gradeClass = 'grade-d';
+                                if (percentage >= 80) gradeClass = 'grade-a';
+                                else if (percentage >= 70) gradeClass = 'grade-b';
+                                else if (percentage >= 60) gradeClass = 'grade-c';
+                                
+                                const timeSpent = p.timeSpent ? `${Math.floor(p.timeSpent / 60)}:${(p.timeSpent % 60).toString().padStart(2, '0')}` : 'N/A';
+                                
+                                return `
+                                    <tr class="${gradeClass}">
+                                        <td><strong>${p.name || 'N/A'}</strong></td>
+                                        <td>${p.email}</td>
+                                        <td>${percentage}% (${p.results?.earnedPoints || 0}/${p.results?.totalPoints || 0})</td>
+                                        <td>${getGrade(percentage)}</td>
+                                        <td>${timeSpent}</td>
+                                        <td>${p.completed ? (p.submittedDueToTime ? '⏰ Time Up' : '✅ Completed') : '⏳ In Progress'}</td>
+                                        <td>${p.startTime ? new Date(p.startTime).toLocaleString() : 'N/A'}</td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                    
+                    <script>
+                        function getGrade(percentage) {
+                            if (percentage >= 90) return 'A+';
+                            if (percentage >= 85) return 'A';
+                            if (percentage >= 80) return 'B+';
+                            if (percentage >= 75) return 'B';
+                            if (percentage >= 70) return 'C+';
+                            if (percentage >= 65) return 'C';
+                            if (percentage >= 60) return 'D';
+                            return 'F';
+                        }
+                        
+                        function exportToCSV() {
+                            const data = ${JSON.stringify(allData)};
+                            let csv = 'Name,Email,Score (%),Points,Grade,Time Spent (min),Status,Start Time,End Time\\n';
+                            
+                            data.forEach(p => {
+                                const percentage = p.results?.percentage || 0;
+                                const timeSpent = p.timeSpent ? Math.round(p.timeSpent / 60) : 0;
+                                const status = p.completed ? (p.submittedDueToTime ? 'Time Up' : 'Completed') : 'In Progress';
+                                
+                                csv += [
+                                    p.name || 'N/A',
+                                    p.email,
+                                    percentage,
+                                    (p.results?.earnedPoints || 0) + '/' + (p.results?.totalPoints || 0),
+                                    getGrade(percentage),
+                                    timeSpent,
+                                    status,
+                                    p.startTime ? new Date(p.startTime).toLocaleString() : 'N/A',
+                                    p.endTime ? new Date(p.endTime).toLocaleString() : 'N/A'
+                                ].map(field => '"' + String(field).replace(/"/g, '""') + '"').join(',') + '\\n';
+                            });
+                            
+                            const blob = new Blob([csv], { type: 'text/csv' });
+                            const url = window.URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = 'electronics_quiz_results_' + new Date().toISOString().split('T')[0] + '.csv';
+                            a.click();
+                            window.URL.revokeObjectURL(url);
+                        }
+                    </script>
+                <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98211f15561a16dc',t:'MTc1ODM2OTE5Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+                </html>
+            `);
+        }
+    </script>
+</body>
+</html>
